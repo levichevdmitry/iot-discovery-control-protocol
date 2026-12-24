@@ -1,0 +1,6 @@
+idcp_unit_tests 18 0.0395838
+idcp_lifecycle_tests 13 0.043858
+idcp_session_tests 8 0.0695615
+idcp_discovery_tests 7 0.0797515
+idcp_recovery_tests 3 0.165512
+---

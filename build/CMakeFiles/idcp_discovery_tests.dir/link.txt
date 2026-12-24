@@ -1,0 +1,1 @@
+/Library/Developer/CommandLineTools/usr/bin/c++ -isystem /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1 -g -isysroot /Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk -Wl,-search_paths_first -Wl,-headerpad_max_install_names CMakeFiles/idcp_discovery_tests.dir/tests/unit/discovery_tests.cpp.o -o idcp_discovery_tests  libidcp_core.a 

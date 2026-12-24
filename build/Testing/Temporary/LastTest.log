@@ -1,0 +1,83 @@
+Start testing: Dec 24 09:28 +04
+----------------------------------------------------------
+1/5 Testing: idcp_unit_tests
+1/5 Test: idcp_unit_tests
+Command: "/Users/nikopol/work/own-projects/iot-hub-discovery-protocol/build/idcp_unit_tests"
+Directory: /Users/nikopol/work/own-projects/iot-hub-discovery-protocol/build
+"idcp_unit_tests" start time: Dec 24 09:28 +04
+Output:
+----------------------------------------------------------
+core tests passed
+<end of output>
+Test time =   0.71 sec
+----------------------------------------------------------
+Test Passed.
+"idcp_unit_tests" end time: Dec 24 09:28 +04
+"idcp_unit_tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/5 Testing: idcp_lifecycle_tests
+2/5 Test: idcp_lifecycle_tests
+Command: "/Users/nikopol/work/own-projects/iot-hub-discovery-protocol/build/idcp_lifecycle_tests"
+Directory: /Users/nikopol/work/own-projects/iot-hub-discovery-protocol/build
+"idcp_lifecycle_tests" start time: Dec 24 09:28 +04
+Output:
+----------------------------------------------------------
+lifecycle passed
+<end of output>
+Test time =   0.57 sec
+----------------------------------------------------------
+Test Passed.
+"idcp_lifecycle_tests" end time: Dec 24 09:28 +04
+"idcp_lifecycle_tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/5 Testing: idcp_session_tests
+3/5 Test: idcp_session_tests
+Command: "/Users/nikopol/work/own-projects/iot-hub-discovery-protocol/build/idcp_session_tests"
+Directory: /Users/nikopol/work/own-projects/iot-hub-discovery-protocol/build
+"idcp_session_tests" start time: Dec 24 09:28 +04
+Output:
+----------------------------------------------------------
+session tests passed
+<end of output>
+Test time =   0.56 sec
+----------------------------------------------------------
+Test Passed.
+"idcp_session_tests" end time: Dec 24 09:28 +04
+"idcp_session_tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+4/5 Testing: idcp_discovery_tests
+4/5 Test: idcp_discovery_tests
+Command: "/Users/nikopol/work/own-projects/iot-hub-discovery-protocol/build/idcp_discovery_tests"
+Directory: /Users/nikopol/work/own-projects/iot-hub-discovery-protocol/build
+"idcp_discovery_tests" start time: Dec 24 09:28 +04
+Output:
+----------------------------------------------------------
+discovery passed
+<end of output>
+Test time =   0.56 sec
+----------------------------------------------------------
+Test Passed.
+"idcp_discovery_tests" end time: Dec 24 09:28 +04
+"idcp_discovery_tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+5/5 Testing: idcp_recovery_tests
+5/5 Test: idcp_recovery_tests
+Command: "/Users/nikopol/work/own-projects/iot-hub-discovery-protocol/build/idcp_recovery_tests"
+Directory: /Users/nikopol/work/own-projects/iot-hub-discovery-protocol/build
+"idcp_recovery_tests" start time: Dec 24 09:28 +04
+Output:
+----------------------------------------------------------
+recovery passed
+<end of output>
+Test time =   0.50 sec
+----------------------------------------------------------
+Test Passed.
+"idcp_recovery_tests" end time: Dec 24 09:28 +04
+"idcp_recovery_tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 24 09:28 +04

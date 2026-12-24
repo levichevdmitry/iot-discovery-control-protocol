@@ -1,0 +1,54 @@
+cmake_minimum_required(VERSION 3.16)
+if(NOT COMMAND idf_component_register)
+    project(IDCP VERSION 0.2.0 LANGUAGES CXX)
+endif()
+
+set(IDCP_SOURCES
+    src/idcp/ManifestBuilder.cpp
+    src/idcp/DeviceClient.cpp
+    src/idcp/HubServer.cpp
+    src/internal/protocol/ChannelValidator.cpp
+    src/internal/protocol/MessageCodec.cpp
+    src/internal/common/GlobMatcher.cpp
+    src/internal/transport/TcpFraming.cpp
+    src/internal/platform/SocketTransport.cpp)
+list(APPEND IDCP_SOURCES src/internal/platform/ExecutionRunner.cpp)
+
+if(COMMAND idf_component_register)
+    idf_component_register(SRCS ${IDCP_SOURCES} INCLUDE_DIRS "src"
+        PRIV_REQUIRES lwip esp_timer esp_wifi esp_netif esp_hw_support freertos
+        REQUIRES arduinojson)
+    target_compile_features(${COMPONENT_LIB} PUBLIC cxx_std_17)
+    return()
+endif()
+
+find_path(ARDUINOJSON_INCLUDE_DIR ArduinoJson.h
+    HINTS "$ENV{HOME}/Documents/Arduino/libraries/ArduinoJson/src")
+if(NOT ARDUINOJSON_INCLUDE_DIR)
+    message(FATAL_ERROR "ArduinoJson 7 headers required; set ARDUINOJSON_INCLUDE_DIR")
+endif()
+find_package(Threads REQUIRED)
+
+add_library(idcp_core STATIC ${IDCP_SOURCES})
+target_include_directories(idcp_core PUBLIC src ${ARDUINOJSON_INCLUDE_DIR})
+target_compile_features(idcp_core PUBLIC cxx_std_17)
+target_link_libraries(idcp_core PUBLIC Threads::Threads)
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(idcp_unit_tests tests/unit/core_tests.cpp)
+    target_link_libraries(idcp_unit_tests PRIVATE idcp_core)
+    add_test(NAME idcp_unit_tests COMMAND idcp_unit_tests)
+    add_executable(idcp_lifecycle_tests tests/unit/lifecycle_tests.cpp)
+    target_link_libraries(idcp_lifecycle_tests PRIVATE idcp_core)
+    add_test(NAME idcp_lifecycle_tests COMMAND idcp_lifecycle_tests)
+    add_executable(idcp_session_tests tests/unit/session_tests.cpp)
+    target_link_libraries(idcp_session_tests PRIVATE idcp_core)
+    add_test(NAME idcp_session_tests COMMAND idcp_session_tests)
+    add_executable(idcp_discovery_tests tests/unit/discovery_tests.cpp)
+    target_link_libraries(idcp_discovery_tests PRIVATE idcp_core)
+    add_test(NAME idcp_discovery_tests COMMAND idcp_discovery_tests)
+    add_executable(idcp_recovery_tests tests/unit/recovery_tests.cpp)
+    target_link_libraries(idcp_recovery_tests PRIVATE idcp_core)
+    add_test(NAME idcp_recovery_tests COMMAND idcp_recovery_tests)
+endif()

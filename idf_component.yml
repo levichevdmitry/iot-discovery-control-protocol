@@ -1,0 +1,4 @@
+version: "0.2.0"
+description: IDCP common protocol interfaces and validation core
+dependencies:
+  bblanchon/arduinojson: "^7.4.3"
