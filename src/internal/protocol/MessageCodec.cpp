@@ -58,6 +58,8 @@ void encodeManifest(JsonObject target, const DeviceManifest& m) {
 }
 Result decodeManifest(JsonObjectConst source, DeviceManifest& m) {
     if (source.isNull() || !source["name"].is<const char*>() || !source["channels"].is<JsonArrayConst>()) return Result::InvalidManifest;
+    for (const char* key : {"model", "firmware", "type", "group", "access_key"})
+        if (!source[key].isNull() && !source[key].is<const char*>()) return Result::InvalidManifest;
     m = {}; m.name = stringOf(source["name"]); m.model = stringOf(source["model"]);
     m.firmwareVersion = stringOf(source["firmware"]); m.type = stringOf(source["type"]);
     m.group = stringOf(source["group"]); m.accessKey = stringOf(source["access_key"]);

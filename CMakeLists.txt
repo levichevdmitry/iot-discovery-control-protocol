@@ -10,6 +10,7 @@ set(IDCP_SOURCES
     src/internal/protocol/ChannelValidator.cpp
     src/internal/protocol/MessageCodec.cpp
     src/internal/common/GlobMatcher.cpp
+    src/internal/common/PolicyEvaluator.cpp
     src/internal/transport/TcpFraming.cpp
     src/internal/platform/SocketTransport.cpp)
 list(APPEND IDCP_SOURCES src/internal/platform/ExecutionRunner.cpp)
@@ -51,4 +52,25 @@ if(BUILD_TESTING)
     add_executable(idcp_recovery_tests tests/unit/recovery_tests.cpp)
     target_link_libraries(idcp_recovery_tests PRIVATE idcp_core)
     add_test(NAME idcp_recovery_tests COMMAND idcp_recovery_tests)
+    add_executable(idcp_policy_tests tests/unit/policy_tests.cpp)
+    target_link_libraries(idcp_policy_tests PRIVATE idcp_core)
+    add_test(NAME idcp_policy_tests COMMAND idcp_policy_tests)
+    add_executable(idcp_policy_integration_tests tests/unit/policy_integration_tests.cpp)
+    target_link_libraries(idcp_policy_integration_tests PRIVATE idcp_core)
+    add_test(NAME idcp_policy_integration_tests COMMAND idcp_policy_integration_tests)
+    add_executable(idcp_policy_discovery_tests tests/unit/policy_discovery_tests.cpp)
+    target_link_libraries(idcp_policy_discovery_tests PRIVATE idcp_core)
+    add_test(NAME idcp_policy_discovery_tests COMMAND idcp_policy_discovery_tests)
+    add_executable(idcp_policy_async_tests tests/unit/policy_async_tests.cpp)
+    target_link_libraries(idcp_policy_async_tests PRIVATE idcp_core)
+    add_test(NAME idcp_policy_async_tests COMMAND idcp_policy_async_tests)
+    add_executable(idcp_policy_renewal_tests tests/unit/policy_renewal_tests.cpp)
+    target_link_libraries(idcp_policy_renewal_tests PRIVATE idcp_core)
+    add_test(NAME idcp_policy_renewal_tests COMMAND idcp_policy_renewal_tests)
+    add_executable(idcp_multi_hub_tests tests/unit/multi_hub_tests.cpp)
+    target_link_libraries(idcp_multi_hub_tests PRIVATE idcp_core)
+    add_test(NAME idcp_multi_hub_tests COMMAND idcp_multi_hub_tests)
+    add_executable(idcp_registry_capacity_tests tests/unit/registry_capacity_tests.cpp)
+    target_link_libraries(idcp_registry_capacity_tests PRIVATE idcp_core)
+    add_test(NAME idcp_registry_capacity_tests COMMAND idcp_registry_capacity_tests)
 endif()

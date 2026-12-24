@@ -5,10 +5,15 @@
 namespace idcp {
 Result validateManifest(const DeviceManifest& m, size_t maxChannels) {
     if (m.name.empty() || m.channels.empty()) return Result::InvalidManifest;
+    if (m.id.size() > 64 || m.name.size() > 128 || m.model.size() > 128 ||
+        m.firmwareVersion.size() > 64 || m.type.size() > 96 || m.group.size() > 96 ||
+        m.accessKey.size() > 96) return Result::ResourceLimitExceeded;
     if (m.channels.size() > maxChannels) return Result::ResourceLimitExceeded;
     std::set<ChannelId> ids;
     for (const auto& c : m.channels) {
         if (c.id.empty() || c.name.empty() || !ids.insert(c.id).second) return Result::InvalidManifest;
+        if (c.id.size() > 64 || c.name.size() > 128 || c.unit.size() > 32 ||
+            c.description.size() > 256 || c.options.size() > 32) return Result::ResourceLimitExceeded;
         if (c.direction != ChannelDirection::Input && c.direction != ChannelDirection::Output) return Result::InvalidManifest;
         if (c.type < ChannelType::Boolean || c.type > ChannelType::Color) return Result::InvalidManifest;
         const bool numeric = c.type == ChannelType::Integer || c.type == ChannelType::Float;

@@ -107,7 +107,13 @@ struct DeviceClient::Impl {
                 change(DeviceClientState::Registered);
                 if (registeredHandler) {auto cb=registeredHandler; auto hub=*selected; auto sid=session; event([cb,hub,sid]{cb(hub,sid);});}
             } else {
-                rr.result=Result::RegistrationDenied;
+                if(rr.reason=="INVALID_MANIFEST") rr.result=Result::InvalidManifest;
+                else if(rr.reason=="REGISTRY_FULL") rr.result=Result::RegistryFull;
+                else if(rr.reason=="RESOURCE_LIMIT_EXCEEDED") rr.result=Result::ResourceLimitExceeded;
+                else if(rr.reason=="REGISTRATION_TIMEOUT") rr.result=Result::Timeout;
+                else if(rr.reason=="UNSUPPORTED_OPERATION") rr.result=Result::UnsupportedOperation;
+                else if(rr.reason=="INVALID_MESSAGE") rr.result=Result::ProtocolError;
+                else rr.result=Result::RegistrationDenied;
                 for(size_t i=0;i<hubs.size();++i) if(hubs[i].id==selected->id) rejectedUntil[i]=now()+config.discovery.rejectedHubRetryMs;
             }
             if(resultHandler) {auto cb=resultHandler; event([cb,rr]{cb(rr);});}

@@ -15,13 +15,13 @@ int main(){
     assert(hub.getDeviceCount()==1);assert(hub.getDevice("device-one")->connected);
     DeviceClient other;DeviceConfig otherConfig=dc;
     auto otherManifest=ManifestBuilder("Other").id("device-two").input("x","X",ChannelType::Boolean).build();
-    bool denied=false;other.onRegistrationResult([&](const RegistrationResult&r){denied=r.result==Result::RegistrationDenied;});
+    bool denied=false;other.onRegistrationResult([&](const RegistrationResult&r){denied=r.result==Result::RegistryFull;});
     assert(other.begin(otherManifest,otherConfig)==Result::Ok);assert(other.connect(hi)==Result::Ok);
     for(int i=0;i<1000 && !denied;++i){hub.poll();other.poll();}
     assert(denied);assert(hub.getDeviceCount()==1);other.end();
     auto old=hub.getDevice("device-one")->sessionId;
     assert(device.disconnect()==Result::Ok);
-    for(int i=0;i<10;++i)hub.poll();
+    for(int i=0;i<1000 && hub.getDevice("device-one")->connected;++i)hub.poll();
     assert(hub.getDeviceCount()==1);assert(!hub.getDevice("device-one")->connected);
     assert(device.connect(hi)==Result::Ok);
     for(int i=0;i<1000 && !device.isRegistered();++i){hub.poll();device.poll();}
