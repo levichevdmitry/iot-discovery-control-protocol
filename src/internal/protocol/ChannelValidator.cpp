@@ -5,6 +5,13 @@
 namespace idcp {
 Result validateManifest(const DeviceManifest& m, size_t maxChannels) {
     if (m.name.empty() || m.channels.empty()) return Result::InvalidManifest;
+    const auto& lifecycle=m.lifecycle;
+    if(lifecycle.connectivityMode!=ConnectivityMode::AlwaysOnline &&
+       lifecycle.connectivityMode!=ConnectivityMode::PeriodicWakeup) return Result::InvalidManifest;
+    if(lifecycle.connectivityMode==ConnectivityMode::PeriodicWakeup &&
+       lifecycle.expectedWakeupIntervalSec==0) return Result::InvalidManifest;
+    if(lifecycle.expectedWakeupIntervalSec>604800 || lifecycle.expectedReportIntervalSec>604800 ||
+       lifecycle.requestedLeaseSec>604800) return Result::ResourceLimitExceeded;
     if (m.id.size() > 64 || m.name.size() > 128 || m.model.size() > 128 ||
         m.firmwareVersion.size() > 64 || m.type.size() > 96 || m.group.size() > 96 ||
         m.accessKey.size() > 96) return Result::ResourceLimitExceeded;

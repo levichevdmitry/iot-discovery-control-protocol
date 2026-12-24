@@ -8,6 +8,7 @@ class FakeCrypto final : public ICrypto { public: uint8_t next=1; Result randomB
 int main(){
     FakeClock clock;FakeCrypto random;SocketTransport ht,dt;
     HubServer hub(ht,clock,random);HubConfig hc;hc.id="hub";hc.transport.discoveryPort=42200;hc.transport.tcpPort=42201;hc.execution.mode=ExecutionMode::Cooperative;hc.leaseSec=4;hc.registryCleanupIntervalMs=100;
+    hc.lease.minLeaseSec=1;
     int registered=0,removed=0,disconnected=0;
     hub.onDeviceRegistered([&](const DeviceInfo&){++registered;});
     hub.onDeviceRemoved([&](const DeviceId&,RemovalReason r){if(r==RemovalReason::LeaseExpired)++removed;});

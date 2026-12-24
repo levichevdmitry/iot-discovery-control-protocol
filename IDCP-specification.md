@@ -634,3 +634,31 @@ The following are not finalized by user; document choices in ADRs or ask before 
 - Proposed resource limits are not guarantees. No compiled code or hardware verification was performed in design chat. Examples are illustrative and require error handling.
 
 Start with the smallest working vertical slice: one ESP32 hub and one ESP32 sensor, default allow, discovery → registration → full telemetry → renewal → expiry. Then add policy and control, then validate ESP8266. Keep public API stable where practical and report any necessary changes with rationale.
+
+## 12. Phase 4 protocol extension
+
+The Phase 4 request supersedes earlier descriptions of lifecycle, telemetry, and control where they differ. [ADR 0004](doc/adr/0004-phase-4-design.md) records implementation choices.
+
+The manifest gains `lifecycle` with `connectivity_mode` (`always_online` or `periodic_wakeup`), `expected_wakeup_interval_sec`, `expected_report_interval_sec`, and `requested_lease_sec`. An omitted lifecycle means `AlwaysOnline`. `HubConfig::lease` defines default, minimum, and maximum lease, and whether requested leases and periodic devices are allowed. A periodic lease must cover the expected wake interval plus 30 seconds. Stable IDs allow re-registration after hub restart; registry and telemetry cache are still memory only.
+
+Availability is `Online`, `Sleeping`, `Overdue`, or `Offline`. A valid `sleep_prepare` request includes `sleep_duration_sec`; the matching `sleep_prepare_response` reports status. The hub records expected wakeup only after accepting the request. The device waits for a confirmed full report and sleep response before closing TCP and reporting readiness to the application. The application owns hardware sleep. The hub retains the registration and cached values until lease expiry, including while sleeping or overdue.
+
+`state_report` contains `full`, `values`, and optional `ack_required`. A full report includes every declared channel; unknown values are JSON null. A confirmed report receives `state_report_response` with `reply_to` after validation and cache application. A `get_state` request receives a full report with `reply_to`. Telemetry and state requests do not renew leases. Hub cache timestamps use local monotonic reception time. Cache validity is independent of device availability.
+
+`set_values` contains absolute target values for output channels. The device validates the whole request, then invokes handlers in channel ID order via `poll()`. `set_values_response` carries status and known actual values. Successful earlier writes remain applied if a later handler fails; there is no rollback. The hub allows one in-flight command and a bounded queue per device. Commands are not replayed across sessions. A timeout after send has an unknown hardware outcome. `Result::Ok` from the command API means accepted for processing.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Online: register
+    Online --> Sleeping: sleep_prepare accepted and TCP closed
+    Online --> Offline: unexpected disconnect
+    Sleeping --> Overdue: expected wakeup plus tolerance
+    Sleeping --> Online: new registration
+    Overdue --> Online: new registration
+    Offline --> Online: new registration
+    Sleeping --> [*]: lease expiry
+    Overdue --> [*]: lease expiry
+    Offline --> [*]: lease expiry
+```
+
+The core remains C++17 and platform independent. Authentication interfaces remain present, but unsupported modes are rejected. ESP8266 transport integration and hardware validation remain outside Phase 4.

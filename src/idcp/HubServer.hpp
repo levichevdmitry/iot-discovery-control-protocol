@@ -40,6 +40,7 @@ public:
     void onRegistrationRejected(RegistrationRejectedHandler) override;
     void onDeviceRemoved(DeviceRemovedHandler) override;
     void onDeviceConnectionChanged(DeviceConnectionHandler) override;
+    void onDeviceAvailabilityChanged(DeviceAvailabilityHandler) override;
     void onManifestChanged(ManifestChangedHandler) override;
     void onChannelChanged(ChannelChangedHandler) override;
     void onStateReport(StateReportHandler) override;

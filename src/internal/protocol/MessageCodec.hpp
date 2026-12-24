@@ -13,4 +13,8 @@ std::string encodeEnvelope(const std::string& type, uint32_t id, const DeviceId&
                            const SessionId& sessionId, const JsonDocument& payload, uint32_t replyTo = 0);
 void encodeManifest(JsonObject target, const DeviceManifest& manifest);
 Result decodeManifest(JsonObjectConst source, DeviceManifest& manifest);
+void encodeValue(JsonVariant target, const Value& value);
+Result decodeValue(JsonVariantConst source, const ChannelDescriptor& descriptor, Value& value);
+void encodeValues(JsonObject target, const ChannelValues& values);
+Result decodeValues(JsonObjectConst source, const DeviceManifest& manifest, ChannelValues& values);
 }

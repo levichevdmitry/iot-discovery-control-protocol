@@ -2,6 +2,7 @@
 #include "internal/protocol/ChannelValidator.hpp"
 #include <cmath>
 #include <limits>
+#include <algorithm>
 namespace idcp {
 namespace {
 std::string stringOf(JsonVariantConst v) { return v.is<const char*>() ? std::string(v.as<const char*>()) : std::string(); }
@@ -47,6 +48,15 @@ std::string encodeEnvelope(const std::string& type, uint32_t id, const DeviceId&
 void encodeManifest(JsonObject target, const DeviceManifest& m) {
     target["name"] = m.name; target["model"] = m.model; target["firmware"] = m.firmwareVersion;
     target["type"] = m.type; target["group"] = m.group; target["access_key"] = m.accessKey;
+    const auto& lifecycle=m.lifecycle;
+    if(lifecycle.connectivityMode!=ConnectivityMode::AlwaysOnline || lifecycle.expectedWakeupIntervalSec ||
+       lifecycle.expectedReportIntervalSec || lifecycle.requestedLeaseSec) {
+        JsonObject o=target["lifecycle"].to<JsonObject>();
+        o["connectivity_mode"]=lifecycle.connectivityMode==ConnectivityMode::PeriodicWakeup?"periodic_wakeup":"always_online";
+        if(lifecycle.expectedWakeupIntervalSec)o["expected_wakeup_interval_sec"]=lifecycle.expectedWakeupIntervalSec;
+        if(lifecycle.expectedReportIntervalSec)o["expected_report_interval_sec"]=lifecycle.expectedReportIntervalSec;
+        if(lifecycle.requestedLeaseSec)o["requested_lease_sec"]=lifecycle.requestedLeaseSec;
+    }
     JsonArray channels = target["channels"].to<JsonArray>();
     for (const auto& c : m.channels) {
         JsonObject o = channels.add<JsonObject>(); o["id"] = c.id; o["name"] = c.name;
@@ -63,6 +73,25 @@ Result decodeManifest(JsonObjectConst source, DeviceManifest& m) {
     m = {}; m.name = stringOf(source["name"]); m.model = stringOf(source["model"]);
     m.firmwareVersion = stringOf(source["firmware"]); m.type = stringOf(source["type"]);
     m.group = stringOf(source["group"]); m.accessKey = stringOf(source["access_key"]);
+    if(!source["lifecycle"].isNull()) {
+        JsonObjectConst o=source["lifecycle"].as<JsonObjectConst>();
+        if(o.isNull())return Result::InvalidManifest;
+        if(!o["connectivity_mode"].isNull()) {
+            if(!o["connectivity_mode"].is<const char*>())return Result::InvalidManifest;
+            const auto mode=stringOf(o["connectivity_mode"]);
+            if(mode=="always_online")m.lifecycle.connectivityMode=ConnectivityMode::AlwaysOnline;
+            else if(mode=="periodic_wakeup")m.lifecycle.connectivityMode=ConnectivityMode::PeriodicWakeup;
+            else return Result::InvalidManifest;
+        }
+        for(const char* key:{"expected_wakeup_interval_sec","expected_report_interval_sec","requested_lease_sec"}){
+            if(o[key].isNull())continue;
+            if(!o[key].is<uint32_t>())return Result::InvalidManifest;
+            const auto seconds=o[key].as<uint32_t>();
+            if(key[0]=='e' && key[9]=='w')m.lifecycle.expectedWakeupIntervalSec=seconds;
+            else if(key[0]=='e')m.lifecycle.expectedReportIntervalSec=seconds;
+            else m.lifecycle.requestedLeaseSec=seconds;
+        }
+    }
     for (JsonVariantConst entry : source["channels"].as<JsonArrayConst>()) {
         JsonObjectConst o = entry.as<JsonObjectConst>();
         if (o.isNull() || !o["id"].is<const char*>() || !o["name"].is<const char*>() ||
@@ -90,5 +119,47 @@ Result decodeManifest(JsonObjectConst source, DeviceManifest& m) {
         m.channels.push_back(std::move(c));
     }
     return Result::Ok;
+}
+void encodeValue(JsonVariant target, const Value& value) {
+    if(std::holds_alternative<std::monostate>(value))target.set(nullptr);
+    else if(auto p=std::get_if<bool>(&value))target.set(*p);
+    else if(auto p=std::get_if<int32_t>(&value))target.set(*p);
+    else if(auto p=std::get_if<float>(&value))target.set(*p);
+    else target.set(std::get<std::string>(value));
+}
+Result decodeValue(JsonVariantConst source, const ChannelDescriptor& descriptor, Value& value) {
+    if(source.isNull())value=std::monostate{};
+    else switch(descriptor.type) {
+        case ChannelType::Boolean:
+            if(!source.is<bool>())return Result::InvalidValueType;
+            value=source.as<bool>();break;
+        case ChannelType::Integer:
+            if(!source.is<int32_t>())return Result::InvalidValueType;
+            value=source.as<int32_t>();break;
+        case ChannelType::Float:
+            if(!source.is<double>() && !source.is<float>() && !source.is<int32_t>())return Result::InvalidValueType;
+            value=source.as<float>();break;
+        case ChannelType::String:case ChannelType::Enum:case ChannelType::Color:
+            if(!source.is<const char*>())return Result::InvalidValueType;
+            value=source.as<std::string>();break;
+    }
+    return validateChannelValue(descriptor,value);
+}
+void encodeValues(JsonObject target, const ChannelValues& values) {
+    for(const auto& entry:values)encodeValue(target[entry.first].to<JsonVariant>(),entry.second);
+}
+Result decodeValues(JsonObjectConst source, const DeviceManifest& manifest, ChannelValues& values) {
+    if(source.isNull())return Result::ProtocolError;
+    ChannelValues parsed;
+    for(JsonPairConst entry:source) {
+        const auto id=std::string(entry.key().c_str());
+        const auto it=std::find_if(manifest.channels.begin(),manifest.channels.end(),
+            [&](const ChannelDescriptor& c){return c.id==id;});
+        if(it==manifest.channels.end())return Result::ChannelNotFound;
+        Value value;auto result=decodeValue(entry.value(),*it,value);
+        if(result!=Result::Ok)return result;
+        parsed.emplace(id,std::move(value));
+    }
+    values=std::move(parsed);return Result::Ok;
 }
 }

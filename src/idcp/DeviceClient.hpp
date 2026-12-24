@@ -27,8 +27,10 @@ public:
     Result setValues(const ChannelValues&) override;
     std::optional<Value> getValue(const ChannelId&) const override;
     ChannelValues getValues() const override;
-    Result publishState() override;
-    Result publishChanges() override;
+    Result publishState(DeliveryMode mode = DeliveryMode::BestEffort, RequestId* requestId = nullptr) override;
+    Result publishChanges(DeliveryMode mode = DeliveryMode::BestEffort, RequestId* requestId = nullptr) override;
+    Result prepareSleep(uint32_t sleepDurationSec) override;
+    bool isReadyForSleep() const override;
     Result onWrite(const ChannelId&, WriteHandler) override;
     void onStateChanged(ClientStateHandler) override;
     void onHubDiscovered(HubDiscoveredHandler) override;
@@ -36,6 +38,8 @@ public:
     void onRegistrationResult(RegistrationResultHandler) override;
     void onDisconnected(DisconnectedHandler) override;
     void onError(ErrorHandler) override;
+    void onPublicationCompleted(PublicationCompletedHandler) override;
+    void onSleepReady(SleepReadyHandler) override;
 private:
     struct Impl; std::unique_ptr<Impl> p_;
 };

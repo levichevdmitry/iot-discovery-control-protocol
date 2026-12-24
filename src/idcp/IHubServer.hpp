@@ -37,6 +37,7 @@ public:
     virtual void onRegistrationRejected(RegistrationRejectedHandler) = 0;
     virtual void onDeviceRemoved(DeviceRemovedHandler) = 0;
     virtual void onDeviceConnectionChanged(DeviceConnectionHandler) = 0;
+    virtual void onDeviceAvailabilityChanged(DeviceAvailabilityHandler) = 0;
     virtual void onManifestChanged(ManifestChangedHandler) = 0;
     virtual void onChannelChanged(ChannelChangedHandler) = 0;
     virtual void onStateReport(StateReportHandler) = 0;

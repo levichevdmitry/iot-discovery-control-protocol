@@ -24,8 +24,10 @@ public:
     virtual Result setValues(const ChannelValues&) = 0;
     virtual std::optional<Value> getValue(const ChannelId&) const = 0;
     virtual ChannelValues getValues() const = 0;
-    virtual Result publishState() = 0;
-    virtual Result publishChanges() = 0;
+    virtual Result publishState(DeliveryMode mode = DeliveryMode::BestEffort, RequestId* requestId = nullptr) = 0;
+    virtual Result publishChanges(DeliveryMode mode = DeliveryMode::BestEffort, RequestId* requestId = nullptr) = 0;
+    virtual Result prepareSleep(uint32_t sleepDurationSec) = 0;
+    virtual bool isReadyForSleep() const = 0;
     virtual Result onWrite(const ChannelId&, WriteHandler) = 0;
     virtual void onStateChanged(ClientStateHandler) = 0;
     virtual void onHubDiscovered(HubDiscoveredHandler) = 0;
@@ -33,5 +35,7 @@ public:
     virtual void onRegistrationResult(RegistrationResultHandler) = 0;
     virtual void onDisconnected(DisconnectedHandler) = 0;
     virtual void onError(ErrorHandler) = 0;
+    virtual void onPublicationCompleted(PublicationCompletedHandler) = 0;
+    virtual void onSleepReady(SleepReadyHandler) = 0;
 };
 }

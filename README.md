@@ -1,12 +1,12 @@
 # IDCP
 
-IDCP is a C++17 library for LAN discovery, lease-based registration, and future telemetry and control. [IDCP-specification.md](IDCP-specification.md) is the requirements source.
+IDCP is a C++17 library for LAN discovery, lease-based registration, telemetry, and remote control. [IDCP-specification.md](IDCP-specification.md) is the requirements source.
 
 ## Current implementation
 
-Phase 1 models, validation, glob matching, and TCP framing remain available. Phase 2 adds `DeviceClient` and `HubServer`, ArduinoJson 7 wire encoding, UDP discovery, bounded hub candidates, nonblocking TCP, registration, in-memory registry, explicit lease renewal, session replacement, expiry, reconnect, and manual disconnect/unregister. Phase 3 adds ordered registration rules, conservative discovery prefiltering, asynchronous custom validation, dynamic policy updates, renew and explicit revalidation, diagnostics, and registry filtering. ESP32 uses lwIP sockets, `esp_timer`, hardware randomness, and FreeRTOS background tasks. Host builds use BSD sockets. `poll()` dispatches application callbacks without holding the registry mutex.
+Phase 1 models, validation, glob matching, and TCP framing remain available. Phase 2 adds `DeviceClient` and `HubServer`, ArduinoJson 7 wire encoding, UDP discovery, bounded hub candidates, nonblocking TCP, registration, in-memory registry, explicit lease renewal, session replacement, expiry, reconnect, and manual disconnect/unregister. Phase 3 adds ordered registration rules, conservative discovery prefiltering, asynchronous custom validation, dynamic policy updates, renew and explicit revalidation, diagnostics, and registry filtering. Phase 4 adds lifecycle, telemetry, sleep preparation, and remote control. ESP32 uses lwIP sockets, `esp_timer`, hardware randomness, and FreeRTOS background tasks. Host builds use BSD sockets. `poll()` dispatches application callbacks without holding the registry mutex.
 
-Telemetry, control, and authentication are later phases. Nondefault authentication configurations return `UnsupportedOperation`; a key resolver remains unsupported. Methods outside the current scope return `UnsupportedOperation` where their return type permits it. Type and group names are application defined. `access_key` is a public identifier, not a secret or proof of identity. Classification and filtering do not provide cryptographic authentication.
+Phase 4 adds lifecycle metadata, lease policy, availability states, planned sleep, full and partial telemetry, confirmed publications, hub state caching, state requests, and bounded remote commands. Nondefault authentication configurations return `UnsupportedOperation`; a key resolver remains unsupported. Type and group names are application defined. `access_key` is a public identifier, not a secret or proof of identity.
 
 ## Protocol flow
 
@@ -82,7 +82,7 @@ sequenceDiagram
     Device->>HubA: TCP register + full manifest
 ```
 
-`setRegistrationValidator()` receives a validated manifest and a context with remote address, prior registration, existing device snapshot, and authentication status. Its decision may deny or grant a 5–3600 second lease. The callback runs through `poll()` outside the hub mutex, so it may call ordinary hub APIs. In background mode the network task continues while the application callback runs; in cooperative mode a slow callback delays networking. Registration validation times out after `registrationTimeoutMs` (default 5 seconds), and a stale decision cannot commit after a disconnect or policy/validator replacement.
+`setRegistrationValidator()` receives a validated manifest and a context with remote address, prior registration, existing device snapshot, and authentication status. Its lease override must fit `HubConfig::lease.minLeaseSec` through `maxLeaseSec`. The callback runs through `poll()` outside the hub mutex, so it may call ordinary hub APIs. In background mode the network task continues while the application callback runs; in cooperative mode a slow callback delays networking. Registration validation times out after `registrationTimeoutMs` (default 5 seconds), and a stale decision cannot commit after a disconnect or policy/validator replacement.
 
 ```mermaid
 sequenceDiagram
@@ -138,6 +138,33 @@ arduino-cli compile --fqbn esp32:esp32:esp32s3 --library . examples/BasicDevice
 
 Native ESP-IDF examples are under `examples-idf/`; set `IDF_PATH`, install the managed ArduinoJson dependency, add this repository as an extra component directory, and replace Wi-Fi placeholders. Native ESP-IDF compilation has not been verified in this workspace because `idf.py` is unavailable.
 
+## Lifecycle, telemetry, and control
+
+`ManifestBuilder` defaults to `AlwaysOnline`. A periodic device sets `PeriodicWakeup`, an expected wakeup interval, and optionally a requested lease. `HubConfig::lease` selects the default and allowed range. Requested leases are clamped; a validator override outside the range is rejected. A periodic lease must cover its wakeup interval plus 30 seconds. `HubConfig::leaseSec` remains for older code. Stable device and hub IDs support recovery after a restart, but the hub registry remains in RAM.
+
+```mermaid
+sequenceDiagram
+    participant Device
+    participant Hub
+    Device->>Hub: register with lifecycle and manifest
+    Hub-->>Device: session and negotiated lease
+    Device->>Hub: full state_report
+    Device->>Hub: partial state_report for changes
+    Device->>Hub: confirmed full state_report
+    Hub-->>Device: state_report_response
+    Device->>Hub: sleep_prepare
+    Hub-->>Device: sleep_prepare_response
+    Device->>Device: close TCP and notify onSleepReady
+```
+
+`Online` requires a usable connection. A planned disconnect becomes `Sleeping`, then `Overdue` after the expected wakeup plus 30 seconds. An unexpected disconnect is `Offline`. Reconnection creates a new session and reports `Online`. Call `connect()` or `discover()` to resume after prepared sleep if hardware sleep is cancelled. Local updates during preparation return `Busy`; the library never calls hardware sleep APIs.
+
+The device starts each session with a full report, including `null` for unknown values. Dirty changes become partial reports. `publishState()` and `publishChanges()` default to best effort. `DeliveryMode::Confirmed` completes after the hub validates and caches the report, then acknowledges it. `requestState()` asks for a full report. Cached values survive temporary disconnect and sleep. `ChannelState::updatedAtMs` is hub reception time; `valid=false` means unknown. Neither reports nor state requests renew a lease.
+
+`setValue()` and `setValues()` accept absolute output targets. `Ok` means queued. Write handlers run in channel ID order through device `poll()` without a library mutex. `onCommandCompleted()` reports actual values or failure through hub `poll()`. Hardware writes are not transactional: earlier successful handlers remain applied if a later handler fails. A timeout after transmission means the hardware outcome is unknown. Commands are not saved for sleeping devices or replayed after reconnect.
+
+Phase 4 Arduino examples: [ContinuousSensor](examples/ContinuousSensor/ContinuousSensor.ino), [BatterySensor](examples/BatterySensor/BatterySensor.ino), [LedController](examples/LedController/LedController.ino), and [BasicControlHub](examples/BasicControlHub/BasicControlHub.ino).
+
 ## Execution and limits
 
 `ExecutionMode::Cooperative` advances networking and callbacks through `poll()`. `Auto` and `Background` use a background network task on ESP32; `poll()` still dispatches callbacks. Public calls are mutex protected, and callbacks may call ordinary API methods. Do not call `poll()` concurrently or recursively. `end()` stops the task and closes sockets. On host, `Auto` also starts a background worker.
@@ -146,4 +173,4 @@ The configured device, pending connection, candidate, message, send queue, and e
 
 ## Validation status and remaining work
 
-Twelve host suites cover Phase 1 and Phase 2 regressions plus policy semantics, discovery prefiltering, callback revision/timeout handling, custom leases, revalidation, two-hub fallback, and registry capacity. Arduino ESP32 and ESP32-S3 Phase 2 examples compiled with Arduino core 3.3.7; Phase 3 examples also compiled on those targets. These are compile results, not hardware validation. ESP8266 remains a future adapter. Native ESP-IDF is not yet verified. Remaining hardening includes queue saturation, background execution stress, and hardware memory/reconnect measurement. Later phases add telemetry, control, and authentication.
+Sixteen host suites pass, covering Phase 1–3 regressions and Phase 4 lifecycle, telemetry, sleep, and control paths. Arduino ESP32 and ESP32-S3 Phase 2–3 examples compiled with core 3.3.7. Phase 4 `LedController` and `BasicControlHub` compiled for ESP32; `BatterySensor` compiled for ESP32-S3 with the same core. These are compile results, not hardware validation. ESP8266 remains a future adapter. Native ESP-IDF is not verified because `idf.py` is unavailable. Remaining work includes broader failure and saturation tests, background execution stress, hardware memory/reconnect measurement, and future authentication.

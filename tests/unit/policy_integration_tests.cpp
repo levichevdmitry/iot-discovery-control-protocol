@@ -11,6 +11,7 @@ int main(){
     RegistrationRule allow;allow.group="room.alex";policy.rules.push_back(allow);
     HubConfig hc;hc.id="policy-hub";hc.transport.discoveryPort=42500;hc.transport.tcpPort=42501;
     hc.execution.mode=ExecutionMode::Cooperative;hc.registration=policy;
+    hc.lease.minLeaseSec=5;
     int validationCalls=0,registered=0,removed=0;
     hub.setRegistrationValidator([&](const DeviceManifest&m,const RegistrationContext&ctx){
         ++validationCalls;assert(m.group=="room.alex");assert(!ctx.remoteAddress.empty());

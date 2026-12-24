@@ -17,6 +17,10 @@ struct DiscoveryConfig {
 };
 struct DeviceAuthConfig { AuthenticationMode mode = AuthenticationMode::None; SecretKey sharedSecret; };
 struct HubAuthConfig { AuthenticationPolicy policy = AuthenticationPolicy::Disabled; uint32_t challengeTimeoutMs = 3000; uint16_t maxAccessKeys = 16; };
+struct LeasePolicy {
+    uint32_t defaultLeaseSec = 60, minLeaseSec = 30, maxLeaseSec = 86400;
+    bool allowDeviceRequestedLease = true, allowPeriodicWakeup = true;
+};
 struct DeviceConfig {
     TransportConfig transport;
     ExecutionConfig execution;
@@ -32,6 +36,7 @@ struct HubConfig {
     ExecutionConfig execution;
     RegistrationPolicy registration;
     HubAuthConfig authentication;
+    LeasePolicy lease;
     ResourceProfile resourceProfile = ResourceProfile::Auto;
     HubId id;
     std::string name = "IoT Hub";

@@ -8,6 +8,7 @@ int main(){
     Clock clock;Random random;SocketTransport ht,dt;
     HubServer hub(ht,clock,random);HubConfig hc;hc.id="renew-hub";hc.transport.discoveryPort=42800;
     hc.transport.tcpPort=42801;hc.execution.mode=ExecutionMode::Cooperative;
+    hc.lease.minLeaseSec=5;
     int calls=0,removed=0;
     hub.setRegistrationValidator([&](const DeviceManifest&,const RegistrationContext&){++calls;
         return RegistrationDecision{true,"",10};});

@@ -10,6 +10,10 @@ public:
     ManifestBuilder& type(std::string value);
     ManifestBuilder& group(std::string value);
     ManifestBuilder& accessKey(std::string value);
+    ManifestBuilder& connectivityMode(ConnectivityMode mode);
+    ManifestBuilder& expectedWakeupIntervalSec(uint32_t seconds);
+    ManifestBuilder& expectedReportIntervalSec(uint32_t seconds);
+    ManifestBuilder& requestedLeaseSec(uint32_t seconds);
     ManifestBuilder& channel(ChannelDescriptor value);
     ManifestBuilder& input(ChannelId id, std::string name, ChannelType type, std::string unit = {});
     ManifestBuilder& output(ChannelId id, std::string name, ChannelType type, std::string unit = {},

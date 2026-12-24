@@ -8,6 +8,10 @@ ManifestBuilder& ManifestBuilder::firmware(std::string value) { manifest_.firmwa
 ManifestBuilder& ManifestBuilder::type(std::string value) { manifest_.type = std::move(value); return *this; }
 ManifestBuilder& ManifestBuilder::group(std::string value) { manifest_.group = std::move(value); return *this; }
 ManifestBuilder& ManifestBuilder::accessKey(std::string value) { manifest_.accessKey = std::move(value); return *this; }
+ManifestBuilder& ManifestBuilder::connectivityMode(ConnectivityMode mode) { manifest_.lifecycle.connectivityMode=mode; return *this; }
+ManifestBuilder& ManifestBuilder::expectedWakeupIntervalSec(uint32_t seconds) { manifest_.lifecycle.expectedWakeupIntervalSec=seconds; return *this; }
+ManifestBuilder& ManifestBuilder::expectedReportIntervalSec(uint32_t seconds) { manifest_.lifecycle.expectedReportIntervalSec=seconds; return *this; }
+ManifestBuilder& ManifestBuilder::requestedLeaseSec(uint32_t seconds) { manifest_.lifecycle.requestedLeaseSec=seconds; return *this; }
 ManifestBuilder& ManifestBuilder::channel(ChannelDescriptor value) { manifest_.channels.push_back(std::move(value)); return *this; }
 ManifestBuilder& ManifestBuilder::input(ChannelId id, std::string name, ChannelType type, std::string unit) {
     ChannelDescriptor c; c.id = std::move(id); c.name = std::move(name); c.type = type; c.unit = std::move(unit);
